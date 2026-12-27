@@ -104,8 +104,6 @@
       margin-top: 10px;
     }
     .btn-row .btn { margin-top: 0; }
-    .btn-split { background: #7c4dff; color: white; font-size: 14px; padding: 10px; flex: 2; }
-    .btn-undo-split { background: #455a64; color: white; font-size: 14px; padding: 10px; flex: 1; }
     .btn-ai { background: linear-gradient(135deg, #00e676, #00b0ff); color: #000; font-size: 16px; }
     .btn-ai:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-start { background: #37474f; color: white; }
@@ -227,17 +225,12 @@
 
   <div class="control-group" id="inputSection">
     <label>၂။ စာသား (သို့မဟုတ်) [00:19.00] အချိန်ပါပြီးသား LRC စာသားများ ထည့်ပါ</label>
-    <textarea id="rawLyrics" rows="7" placeholder="စာသားများ ဒီနေရာမှာ Paste လုပ်ပါ..."></textarea>
-    
-    <div class="btn-row">
-      <button class="btn btn-split" onclick="autoSplitBurmeseWords()">✂️ မြန်မာစာလုံး တစ်လုံးချင်း Space ခွဲမည် (Auto Split)</button>
-      <button class="btn btn-undo-split" id="undoSplitBtn" onclick="undoSplitWords()" style="display:none;">↩️ မခွဲခင်ပြန်ထား</button>
-    </div>
+    <textarea id="rawLyrics" rows="8" placeholder="Space ခြားထားပြီးသား စာသားများကို ဒီနေရာမှာ Paste လုပ်ပါ..."></textarea>
 
-    <button class="btn btn-ai" id="aiSyncBtn" onclick="autoSyncWithAI()">✨ AI ဖြင့် စာလုံးချင်း အလိုအလျောက် ပြောင်းမည်</button>
-    <div class="status-msg" id="aiStatusMsg">⏳ AI မှ အသံဖိုင်ကို နားထောင်ပြီး အချိန်မှတ်နေပါသည်...</div>
+    <button class="btn btn-ai" id="aiSyncBtn" onclick="autoSyncWithAI()">✨ AI ဖြင့် အလိုအလျောက် အချိန်ထည့်မည် (စာသားမပြောင်းပါ)</button>
+    <div class="status-msg" id="aiStatusMsg">⏳ AI မှ အသံဖိုင်ကို နားထောင်ပြီး စက္ကန့်အချိန်များ ထုတ်ယူနေပါသည်...</div>
 
-    <button class="btn btn-start" onclick="startSyncMode()">👆 ကိုယ်တိုင် ခလုတ်နှိပ်၍ စာလုံးချင်း မှတ်မည် (Offline)</button>
+    <button class="btn btn-start" onclick="startSyncMode()">👆 ကိုယ်တိုင် ခလုတ်နှိပ်၍ အချိန်မှတ်မည် (Offline)</button>
   </div>
 
   <div class="sync-box" id="syncSection">
@@ -281,7 +274,6 @@
   const audioFile = document.getElementById('audioFile');
   const audioPlayer = document.getElementById('audioPlayer');
   let selectedAudioFile = null;
-  let beforeSplitText = '';
 
   window.addEventListener('DOMContentLoaded', () => {
     const savedKey = localStorage.getItem('gemini_api_key');
@@ -306,43 +298,6 @@
     }
   });
 
-  function splitMyanmarSyllables(text) {
-    const syllableRegex = /(?:[က-အ]်|[က-အ][ျ-ှ]*[ါ-ဲ]*[ု-ူ]*[့်းံ]*(?:[က-အ]်)?|[ဣ-ဪ၌-၏]|[a-zA-Z0-9']+)/g;
-    
-    return text.split('\n').map(line => {
-      if (!line.trim()) return '';
-      const timeMatch = line.match(/^(\[\d{2}:\d{2}\.\d{2,3}\])\s*(.*)$/);
-      let prefix = '';
-      let content = line;
-      
-      if (timeMatch) {
-        prefix = timeMatch[1] + ' ';
-        content = timeMatch[2];
-      }
-
-      const tokens = content.match(syllableRegex);
-      if (!tokens) return line;
-      return prefix + tokens.join(' ');
-    }).join('\n');
-  }
-
-  function autoSplitBurmeseWords() {
-    const textarea = document.getElementById('rawLyrics');
-    const currentText = textarea.value;
-    if (!currentText.trim()) return alert('Space ခွဲရန် စာသားအရင်ထည့်ပါ။');
-
-    beforeSplitText = currentText;
-    textarea.value = splitMyanmarSyllables(currentText);
-    document.getElementById('undoSplitBtn').style.display = 'block';
-  }
-
-  function undoSplitWords() {
-    if (beforeSplitText) {
-      document.getElementById('rawLyrics').value = beforeSplitText;
-      document.getElementById('undoSplitBtn').style.display = 'none';
-    }
-  }
-
   function fileToBase64(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -352,6 +307,7 @@
     });
   }
 
+  // မူရင်းစာသားများကို ၁၀၀% မပြောင်းလဲစေဘဲ AI ဆီမှ စက္ကန့်ဂဏန်းများသာ တောင်းယူပြီး ပြန်ကပ်ထည့်သည့်စနစ်
   async function autoSyncWithAI() {
     const apiKey = document.getElementById('apiKeyInput').value.trim();
     const rawLyrics = document.getElementById('rawLyrics').value.trim();
@@ -366,38 +322,63 @@
     aiBtn.disabled = true;
     statusMsg.style.display = 'block';
     statusMsg.style.color = '#00e676';
-    statusMsg.innerText = '⏳ အသံဖိုင်နှင့် စာသားကို တိုက်ဆိုင်ပြီး စာလုံးချင်း အချိန်ခွဲပေးနေပါသည်...';
+    statusMsg.innerText = '⏳ အသံဖိုင်ကို နားထောင်ပြီး စကားစုတစ်ခုချင်းစီ၏ စက္ကန့်အချိန်များကို တွက်ချက်နေပါသည်...';
 
     try {
+      // ၁။ မူရင်းစာသားများကို လိုင်းအလိုက်နှင့် Space ခြားထားသော စကားစုအလိုက် ခွဲထုတ်မှတ်သားခြင်း
+      const originalLines = rawLyrics.split('\n');
+      const structuredData = []; // { lineIndex, anchorTime, phrases: [string] }
+      let promptLinesList = [];
+
+      originalLines.forEach((line, idx) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          structuredData.push({ isEmpty: true });
+          return;
+        }
+
+        const timeMatch = trimmed.match(/^(\[\d{2}:\d{2}\.\d{2,3}\])\s*(.*)$/);
+        let anchorTime = null;
+        let content = trimmed;
+
+        if (timeMatch) {
+          anchorTime = timeMatch[1];
+          content = timeMatch[2];
+        }
+
+        // ရှိပြီးသား <mm:ss.xx> များပါနေပါက ဖယ်ရှားပြီး စကားစုအစစ်များကိုသာ ယူခြင်း
+        content = content.replace(/<\d{2}:\d{2}\.\d{2,3}>/g, '').trim();
+        const phrases = content.split(/\s+/).filter(p => p.length > 0);
+
+        structuredData.push({
+          isEmpty: false,
+          anchorTime: anchorTime,
+          phrases: phrases
+        });
+
+        const numberedPhrases = phrases.map((p, pIdx) => `[${pIdx}] "${p}"`).join(', ');
+        promptLinesList.push(`Line ${idx} (Start Anchor: ${anchorTime || 'Auto'}): ${numberedPhrases}`);
+      });
+
       const base64Audio = await fileToBase64(selectedAudioFile);
       const mimeType = selectedAudioFile.type || 'audio/mp3';
 
-      const promptText = `You are an expert audio-to-lyrics forced alignment engine specializing in Burmese (Myanmar) and English karaoke synchronization.
+      const promptText = `You are a precision audio-to-lyrics timestamp detector. Listen to the audio and find the exact start timestamp ("mm:ss.xx") for every numbered phrase in each line below.
 
-Input Notice:
-The provided lyrics may ALREADY contain line-level timestamps like [00:19.00] at the beginning of each line, OR they may be plain text without timestamps. 
-- If [mm:ss.xx] line timestamps are already present, use them as exact anchor points for where each line begins, refine them slightly only if vocal onset differs, and calculate precise timestamps for every space-separated phrase/word in that line.
-- If no timestamps are present, detect the exact vocal onset for every line and phrase from scratch.
+Rules:
+1. Return ONLY a valid JSON object mapping each Line index to an array of "mm:ss.xx" strings matching the EXACT count of phrases in that line.
+2. Do NOT return any Burmese/English lyric text—ONLY return the timestamp strings in JSON format.
+3. If a Start Anchor like [00:19.00] is given for a line, use it as the reference start for phrase [0] (refining slightly only if vocal onset differs) and determine exact vocal onset timestamps for phrases [1], [2], etc.
+4. Respect musical interludes and silent pauses between lines and phrases.
 
-Strict Alignment Rules:
-1. Phrase-Level Alignment Only: Do NOT split Burmese words into individual syllables or characters. Treat each space-separated phrase/word given in the input as a single unbreakable unit.
-2. Vocal Onset Precision: Record the exact timestamp [mm:ss.xx] or <mm:ss.xx> at the precise moment the vocal sound for that specific phrase begins—NOT when background music starts.
-3. Instrumental Breaks & Pauses: Respect pauses between lines and phrases. Do not spread timestamps evenly across silent gaps.
-4. Exact Text Preservation: Keep the EXACT text, spelling, spacing, and line breaks of the input lyrics. Do NOT add or remove any spaces.
-5. Format Requirement:
-   - Start each line with [mm:ss.xx] followed by a space, then <mm:ss.xx> and a space, and then the first space-separated phrase.
-   - Precede every subsequent space-separated phrase in that line with <mm:ss.xx> and a space.
-   - Preserve empty blank lines between stanzas if present.
-6. Clean Output: Return ONLY the raw Enhanced LRC lines. No markdown code blocks, no explanations.
+Required JSON Output Format Example:
+{
+  "0": ["00:19.00", "00:20.40", "00:21.95", "00:23.20"],
+  "1": ["00:25.10", "00:26.50", "00:28.00"]
+}
 
-Example Input:
-[00:19.00] အလာကောင်းပေမယ့် အခါနှောင်းပြီကွယ့် မလွမ်းပိုရေ မလွမ်းပိုရေ
-
-Example Output:
-[00:19.00] <00:19.00> အလာကောင်းပေမယ့် <00:20.40> အခါနှောင်းပြီကွယ့် <00:21.95> မလွမ်းပိုရေ <00:23.20> မလွမ်းပိုရေ
-
-Lyrics to synchronize:
-${rawLyrics}`;
+Lines and Phrases to time:
+${promptLinesList.join('\n')}`;
 
       const subDomain = "generativelanguage";
       const mainDomain = "googleapis.com";
@@ -420,7 +401,8 @@ ${rawLyrics}`;
             ]
           }],
           generationConfig: {
-            temperature: 0.1
+            temperature: 0.1,
+            responseMimeType: "application/json"
           }
         })
       });
@@ -431,15 +413,37 @@ ${rawLyrics}`;
         throw new Error(data.error?.message || 'API ချိတ်ဆက်မှု အဆင်မပြေပါ။');
       }
 
-      let resultText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      resultText = resultText.replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').trim();
+      let rawJsonText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      rawJsonText = rawJsonText.replace(/```json\n?/gi, '').replace(/```/g, '').trim();
+      const timestampMap = JSON.parse(rawJsonText);
 
-      document.getElementById('lrcOutput').value = resultText;
+      // ၂။ AI ဆီမှ ရလာသော စက္ကန့်ဂဏန်းများကို မူရင်းစာသားအစစ်များထဲသို့ ပြန်ကပ်ထည့်ခြင်း
+      const finalOutputLines = structuredData.map((item, idx) => {
+        if (item.isEmpty) return '';
+        const times = timestampMap[String(idx)] || [];
+        
+        return item.phrases.map((phraseText, pIdx) => {
+          let t = times[pIdx];
+          if (!t && item.anchorTime) {
+            t = item.anchorTime.replace(/[\[\]]/g, '');
+          }
+          if (!t) t = "00:00.00";
+          t = t.replace(/[\[\]<>]/g, '').trim();
+
+          if (pIdx === 0) {
+            return `[${t}] <${t}> ${phraseText}`;
+          } else {
+            return `<${t}> ${phraseText}`;
+          }
+        }).join(' ');
+      });
+
+      document.getElementById('lrcOutput').value = finalOutputLines.join('\n');
       document.getElementById('resultSection').style.display = 'block';
       document.getElementById('previewBox').style.display = 'block';
       parseEnhancedLRC();
 
-      statusMsg.innerText = '✅ စာလုံးချင်း Enhanced LRC အဖြစ် ပြောင်းလဲပြီးပါပြီ! အောက်တွင် Preview နှိပ်၍ စစ်ဆေးနိုင်ပါသည်။';
+      statusMsg.innerText = '✅ မူရင်းစာလုံးအတိုင်း ၁၀၀% မပြောင်းလဲဘဲ အချိန်ထည့်ပြီးပါပြီ!';
     } catch (err) {
       statusMsg.style.color = '#ff5252';
       statusMsg.innerText = '❌ အမှားအယွင်း ဖြစ်ပေါ်ပါသည်: ' + err.message;
@@ -448,6 +452,7 @@ ${rawLyrics}`;
     }
   }
 
+  // --- Manual Sync Functions (Offline) ---
   let parsedLines = [];
   let lineIdx = 0;
   let wordIdx = 0;
