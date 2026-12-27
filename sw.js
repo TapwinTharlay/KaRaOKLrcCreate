@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lrc-sync-pwa-v2';
+const CACHE_NAME = 'lrc-sync-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
