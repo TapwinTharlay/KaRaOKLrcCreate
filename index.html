@@ -384,13 +384,13 @@ Strict Alignment Rules:
 2. Instrumental Breaks & Pauses: Respect pauses between lines and words. Do not spread timestamps evenly across silent gaps.
 3. Exact Text Preservation: Do NOT change, correct, merge, split, add, or omit any Burmese/English characters or line breaks from the provided lyrics. Keep every space-separated token intact.
 4. Format Requirement:
-   - Start each line with [mm:ss.xx] followed by a space and the first token.
+   - Start each line with [mm:ss.xx] followed by a space, then <mm:ss.xx> and a space, and then the first token.
    - Precede every subsequent space-separated token in that line with <mm:ss.xx> and a space.
    - Preserve empty blank lines between stanzas if present.
 5. Clean Output: Return ONLY the raw Enhanced LRC lines. No markdown code blocks, no explanations.
 
 Example Output:
-[00:19.00] အ <00:19.30> လာ <00:19.65> ကောင်း <00:20.10> ပေ <00:20.45> မယ့်
+[00:19.00] <00:19.00> အလာကောင်းပေမယ့် <00:20.40> အခါနှောင်းပြီကွယ့် <00:21.95> မလွမ်းပိုရေ <00:23.20> မလွမ်းပိုရေ
 
 Lyrics to synchronize:
 ${rawLyrics}`;
