@@ -376,18 +376,22 @@
 
 Input Notice:
 The provided lyrics may ALREADY contain line-level timestamps like [00:19.00] at the beginning of each line, OR they may be plain text without timestamps. 
-- If [mm:ss.xx] line timestamps are already present, use them as exact anchor points for where each line begins, refine them slightly only if vocal onset differs, and calculate precise word/syllable-level <mm:ss.xx> timestamps for every subsequent space-separated token in that line.
-- If no timestamps are present, detect the exact vocal onset for every line and token from scratch.
+- If [mm:ss.xx] line timestamps are already present, use them as exact anchor points for where each line begins, refine them slightly only if vocal onset differs, and calculate precise timestamps for every space-separated phrase/word in that line.
+- If no timestamps are present, detect the exact vocal onset for every line and phrase from scratch.
 
 Strict Alignment Rules:
-1. Vocal Onset Precision: Record the exact timestamp [mm:ss.xx] or <mm:ss.xx> at the precise moment the vocal sound for that specific syllable/word begins—NOT when background music starts.
-2. Instrumental Breaks & Pauses: Respect pauses between lines and words. Do not spread timestamps evenly across silent gaps.
-3. Exact Text Preservation: Do NOT change, correct, merge, split, add, or omit any Burmese/English characters or line breaks from the provided lyrics. Keep every space-separated token intact.
-4. Format Requirement:
-   - Start each line with [mm:ss.xx] followed by a space, then <mm:ss.xx> and a space, and then the first token.
-   - Precede every subsequent space-separated token in that line with <mm:ss.xx> and a space.
+1. Phrase-Level Alignment Only: Do NOT split Burmese words into individual syllables or characters. Treat each space-separated phrase/word given in the input as a single unbreakable unit.
+2. Vocal Onset Precision: Record the exact timestamp [mm:ss.xx] or <mm:ss.xx> at the precise moment the vocal sound for that specific phrase begins—NOT when background music starts.
+3. Instrumental Breaks & Pauses: Respect pauses between lines and phrases. Do not spread timestamps evenly across silent gaps.
+4. Exact Text Preservation: Keep the EXACT text, spelling, spacing, and line breaks of the input lyrics. Do NOT add or remove any spaces.
+5. Format Requirement:
+   - Start each line with [mm:ss.xx] followed by a space, then <mm:ss.xx> and a space, and then the first space-separated phrase.
+   - Precede every subsequent space-separated phrase in that line with <mm:ss.xx> and a space.
    - Preserve empty blank lines between stanzas if present.
-5. Clean Output: Return ONLY the raw Enhanced LRC lines. No markdown code blocks, no explanations.
+6. Clean Output: Return ONLY the raw Enhanced LRC lines. No markdown code blocks, no explanations.
+
+Example Input:
+[00:19.00] အလာကောင်းပေမယ့် အခါနှောင်းပြီကွယ့် မလွမ်းပိုရေ မလွမ်းပိုရေ
 
 Example Output:
 [00:19.00] <00:19.00> အလာကောင်းပေမယ့် <00:20.40> အခါနှောင်းပြီကွယ့် <00:21.95> မလွမ်းပိုရေ <00:23.20> မလွမ်းပိုရေ
