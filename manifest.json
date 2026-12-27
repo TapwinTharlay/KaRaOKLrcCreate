@@ -1,0 +1,18 @@
+{
+  "name": "Enhanced LRC Sync Maker",
+  "short_name": "LRC Sync",
+  "description": "Offline Karaoke Enhanced LRC Timestamp Maker",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%2300e676'/><text x='256' y='340' font-size='280' text-anchor='middle' fill='%23121212'>🎤</text></svg>",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Enhanced LRC Sync Maker</title>
+  <meta name="theme-color" content="#121212">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2300e676'/><text x='50' y='68' font-size='55' text-anchor='middle' fill='%23121212'>🎤</text></svg>">
+  <style>
+    body {
+      font-family: 'Pyidaungsu', sans-serif;
+      background-color: #121212;
+      color: #ffffff;
+      margin: 0;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+    }
+    .container {
+      width: 100%;
+      max-width: 700px;
+      background: #1e1e1e;
+      padding: 18px;
+      border-radius: 14px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      box-sizing: border-box;
+    }
+    h2 {
+      text-align: center;
+      color: #00e676;
+      margin-top: 0;
+      font-size: 20px;
+    }
+    .control-group {
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+      color: #bbbbbb;
+    }
+    input[type="file"], textarea {
+      width: 100%;
+      box-sizing: border-box;
+      background: #2c2c2c;
+      color: #fff;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 15px;
+      line-height: 1.6;
+      user-select: text;
+    }
+    audio {
+      width: 100%;
+      margin-top: 10px;
+      border-radius: 8px;
+    }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: 0.15s;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .btn-row .btn { margin-top: 0; }
+    .btn-start { background: #2979ff; color: white; }
+    .btn-sync { background: #00e676; color: #000; font-size: 18px; padding: 22px; touch-action: manipulation; }
+    .btn-sync:active { transform: scale(0.97); background: #00c853; }
+    .btn-undo { background: #ffab00; color: #000; flex: 1; }
+    .btn-reset { background: #d50000; color: white; flex: 1; }
+    .btn-preview { background: #00b0ff; color: #000; }
+    .btn-copy { background: #ff9100; color: #000; flex: 1; }
+    .btn-download { background: #651fff; color: white; flex: 1; }
+
+    .speed-controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .speed-btn {
+      flex: 1;
+      padding: 8px;
+      background: #333;
+      color: #fff;
+      border: 1px solid #555;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .speed-btn.active { background: #00e676; color: #000; font-weight: bold; }
+
+    .sync-box {
+      display: none;
+      background: #252525;
+      padding: 16px;
+      border-radius: 10px;
+      margin: 15px 0;
+      border: 1px solid #333;
+      text-align: center;
+    }
+    .line-indicator {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 10px;
+    }
+    .word-display {
+      font-size: 21px;
+      line-height: 1.8;
+      padding: 14px;
+      background: #181818;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      min-height: 60px;
+    }
+    .word-token {
+      display: inline-block;
+      padding: 2px 6px;
+      margin: 2px;
+      border-radius: 5px;
+      transition: 0.1s;
+    }
+    .word-done {
+      color: #00e676;
+      background: rgba(0, 230, 118, 0.15);
+    }
+    .word-active {
+      color: #000000;
+      background: #00e676;
+      font-weight: bold;
+      transform: scale(1.08);
+    }
+    .word-pending {
+      color: #aaaaaa;
+    }
+    .next-line-preview {
+      font-size: 13px;
+      color: #777;
+      margin-bottom: 12px;
+    }
+
+    .preview-box {
+      display: none;
+      background: #181818;
+      border: 1px solid #00b0ff;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 15px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .preview-line {
+      padding: 8px;
+      margin: 4px 0;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 17px;
+      line-height: 1.6;
+      color: #777;
+    }
+    .preview-line.active-line {
+      background: #1e272c;
+      color: #ccc;
+    }
+    .preview-word.sung {
+      color: #00e676;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>🎤 Enhanced LRC Sync Maker</h2>
+
+  <div class="control-group">
+    <label>၁။ အသံဖိုင် (MP3/M4A) ရွေးပါ</label>
+    <input type="file" id="audioFile" accept="audio/*">
+    <audio id="audioPlayer" controls></audio>
+    <div class="speed-controls">
+      <button class="speed-btn" onclick="setSpeed(0.65, this)">0.65x (အနှေးဆုံး)</button>
+      <button class="speed-btn" onclick="setSpeed(0.8, this)">0.8x (နှေး)</button>
+      <button class="speed-btn active" onclick="setSpeed(1.0, this)">1.0x (ပုံမှန်)</button>
+    </div>
+  </div>
+
+  <div class="control-group" id="inputSection">
+    <label>၂။ စာသားများထည့်ပါ (စာလုံးတစ်လုံးချင်း အရောင်ပြေးလိုသည့်နေရာတွင် Space ခြားပါ)</label>
+    <textarea id="rawLyrics" rows="6" placeholder="ဥပမာ-&#10;မေတ္တာ ပို့သ ပါသည်&#10;ကိုယ်စိတ် နှစ်ဖြာ ချမ်းသာ ကြပါစေ"></textarea>
+    <button class="btn btn-start" onclick="startSyncMode()">စာလုံးချင်း အချိန်စမှတ်မည်</button>
+  </div>
+
+  <div class="sync-box" id="syncSection">
+    <div class="line-indicator" id="lineIndicator">စာကြောင်း 1 / 1</div>
+    <div class="word-display" id="wordDisplay"></div>
+    <div class="next-line-preview" id="nextLinePreview">နောက်စာကြောင်း: ---</div>
+
+    <button class="btn btn-sync" id="syncBtn" onclick="recordWordTimestamp()">⏱️ စာလုံး စဆိုပြီ (နှိပ်ပါ / Spacebar)</button>
+
+    <div class="btn-row">
+      <button class="btn btn-undo" onclick="undoWord()">↩️ တစ်လုံးနောက်ဆုတ်</button>
+      <button class="btn btn-reset" onclick="resetSync()">🔄 အစမှပြန်စ</button>
+    </div>
+  </div>
+
+  <div class="control-group" id="resultSection" style="display:none;">
+    <label>၃။ ထွက်လာသော Enhanced LRC စာသားများ</label>
+    <textarea id="lrcOutput" rows="7" oninput="parseEnhancedLRC()"></textarea>
+
+    <button class="btn btn-preview" onclick="togglePreview()">▶️ အရောင်ပြေး အစမ်းစစ်ဆေးမည် (Preview)</button>
+
+    <div class="preview-box" id="previewBox">
+      <div style="font-size: 12px; color: #00b0ff; margin-bottom: 8px;">* စာကြောင်းကို နှိပ်၍ ထိုနေရာမှ ပြန်နားထောင်နိုင်ပါသည်</div>
+      <div id="previewList"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-copy" onclick="copyLRC()">📋 Copy ကူးမည်</button>
+      <button class="btn btn-download" onclick="downloadLRC()">💾 .lrc ဖိုင်သိမ်းမည်</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // PWA Service Worker ချိတ်ဆက်ခြင်း
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW error:', err));
+    });
+  }
+
+  const audioFile = document.getElementById('audioFile');
+  const audioPlayer = document.getElementById('audioPlayer');
+
+  let parsedLines = [];
+  let lineIdx = 0;
+  let wordIdx = 0;
+  let recordedData = [];
+  let isSyncing = false;
+  let previewData = [];
+
+  audioFile.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) audioPlayer.src = URL.createObjectURL(file);
+  });
+
+  function setSpeed(rate, btn) {
+    audioPlayer.playbackRate = rate;
+    document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function startSyncMode() {
+    const rawText = document.getElementById('rawLyrics').value.trim();
+    if (!rawText) return alert('ကျေးဇူးပြု၍ စာသားအရင်ထည့်ပါ။');
+    if (!audioPlayer.src) return alert('ကျေးဇူးပြု၍ အသံဖိုင်အရင်ရွေးပါ။');
+
+    const rawLines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    parsedLines = rawLines.map(line => line.split(/\s+/));
+
+    lineIdx = 0;
+    wordIdx = 0;
+    recordedData = [];
+    isSyncing = true;
+
+    document.getElementById('inputSection').style.display = 'none';
+    document.getElementById('syncSection').style.display = 'block';
+    document.getElementById('resultSection').style.display = 'block';
+    document.getElementById('previewBox').style.display = 'none';
+    document.getElementById('lrcOutput').value = '';
+
+    renderSyncDisplay();
+    audioPlayer.currentTime = 0;
+    audioPlayer.play();
+  }
+
+  function formatTimeTags(seconds, isLineStart) {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    const hundredths = Math.floor((seconds % 1) * 100);
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
+    return isLineStart ? `[${timeStr}]` : `<${timeStr}>`;
+  }
+
+  function recordWordTimestamp() {
+    if (!isSyncing || lineIdx >= parsedLines.length) return;
+
+    const currentTime = audioPlayer.currentTime;
+    const currentWord = parsedLines[lineIdx][wordIdx];
+
+    if (!recordedData[lineIdx]) {
+      recordedData[lineIdx] = [];
+    }
+
+    recordedData[lineIdx].push({
+      word: currentWord,
+      time: currentTime
+    });
+
+    wordIdx++;
+    if (wordIdx >= parsedLines[lineIdx].length) {
+      wordIdx = 0;
+      lineIdx++;
+    }
+
+    generateEnhancedLRC();
+    renderSyncDisplay();
+  }
+
+  function undoWord() {
+    if (lineIdx === 0 && wordIdx === 0) {
+      return alert('နောက်ဆုတ်စရာ စာလုံး မရှိသေးပါ။');
+    }
+
+    isSyncing = true;
+    if (wordIdx > 0) {
+      wordIdx--;
+      recordedData[lineIdx].pop();
+    } else {
+      lineIdx--;
+      wordIdx = parsedLines[lineIdx].length - 1;
+      recordedData[lineIdx].pop();
+      if (recordedData[lineIdx].length === 0) {
+        recordedData.pop();
+      }
+    }
+
+    generateEnhancedLRC();
+    renderSyncDisplay();
+
+    let prevTime = 0;
+    if (recordedData[lineIdx] && recordedData[lineIdx].length > 0) {
+      prevTime = recordedData[lineIdx][recordedData[lineIdx].length - 1].time;
+    } else if (lineIdx > 0 && recordedData[lineIdx - 1]) {
+      const prevLineArr = recordedData[lineIdx - 1];
+      prevTime = prevLineArr[prevLineArr.length - 1].time;
+    }
+    audioPlayer.currentTime = Math.max(0, prevTime - 1.5);
+    audioPlayer.play();
+  }
+
+  function generateEnhancedLRC() {
+    const outputLines = recordedData.map(lineArr => {
+      if (!lineArr || lineArr.length === 0) return '';
+      return lineArr.map((item, idx) => {
+        if (idx === 0) {
+          return `${formatTimeTags(item.time, true)} ${item.word}`;
+        } else {
+          return `${formatTimeTags(item.time, false)} ${item.word}`;
+        }
+      }).join(' ');
+    }).filter(l => l !== '');
+
+    document.getElementById('lrcOutput').value = outputLines.join('\n');
+    if (document.getElementById('previewBox').style.display === 'block') {
+      parseEnhancedLRC();
+    }
+  }
+
+  function renderSyncDisplay() {
+    const wordDisplay = document.getElementById('wordDisplay');
+    const lineIndicator = document.getElementById('lineIndicator');
+    const nextLinePreview = document.getElementById('nextLinePreview');
+
+    if (lineIdx >= parsedLines.length) {
+      lineIndicator.innerText = 'ပြီးဆုံးပါပြီ';
+      wordDisplay.innerHTML = '<span style="color:#00e676; font-weight:bold;">✅ စာလုံးအားလုံး အချိန်မှတ်ပြီးပါပြီ!</span>';
+      nextLinePreview.innerText = 'အောက်တွင် Preview နှိပ်၍ အရောင်ပြေးပုံကို စစ်ဆေးနိုင်ပါပြီ';
+      isSyncing = false;
+      return;
+    }
+
+    lineIndicator.innerText = `စာကြောင်း ${lineIdx + 1} / ${parsedLines.length}`;
+    const currentLineWords = parsedLines[lineIdx];
+
+    wordDisplay.innerHTML = currentLineWords.map((w, idx) => {
+      let cls = 'word-pending';
+      if (idx < wordIdx) cls = 'word-done';
+      else if (idx === wordIdx) cls = 'word-active';
+      return `<span class="word-token ${cls}">${w}</span>`;
+    }).join('');
+
+    if (lineIdx + 1 < parsedLines.length) {
+      nextLinePreview.innerText = `နောက်စာကြောင်း: ${parsedLines[lineIdx + 1].join(' ')}`;
+    } else {
+      nextLinePreview.innerText = 'နောက်စာကြောင်း: (နောက်ဆုံးစာကြောင်း ဖြစ်ပါသည်)';
+    }
+  }
+
+  function togglePreview() {
+    const previewBox = document.getElementById('previewBox');
+    if (previewBox.style.display === 'none') {
+      parseEnhancedLRC();
+      previewBox.style.display = 'block';
+      audioPlayer.currentTime = 0;
+      audioPlayer.play();
+    } else {
+      previewBox.style.display = 'none';
+    }
+  }
+
+  function parseTimeStr(minStr, secStr, msStr) {
+    return parseInt(minStr, 10) * 60 + parseInt(secStr, 10) + parseInt(msStr.padEnd(3, '0'), 10) / 1000;
+  }
+
+  function parseEnhancedLRC() {
+    const text = document.getElementById('lrcOutput').value;
+    const lines = text.split('\n');
+    const listContainer = document.getElementById('previewList');
+    listContainer.innerHTML = '';
+    previewData = [];
+
+    const lineRegex = /^\[(\d{2}):(\d{2})\.(\d{2,3})\]\s*(.*)$/;
+    const wordTagRegex = /<(\d{2}):(\d{2})\.(\d{2,3})>/g;
+
+    lines.forEach((rawLine, lIndex) => {
+      const match = rawLine.trim().match(lineRegex);
+      if (!match) return;
+
+      const lineStartTime = parseTimeStr(match[1], match[2], match[3]);
+      const restText = match[4];
+
+      const parts = restText.split(wordTagRegex);
+      const words = [];
+
+      if (parts[0].trim()) {
+        words.push({ time: lineStartTime, text: parts[0].trim() });
+      }
+
+      for (let i = 1; i < parts.length; i += 4) {
+        const wTime = parseTimeStr(parts[i], parts[i + 1], parts[i + 2]);
+        const wText = parts[i + 3] ? parts[i + 3].trim() : '';
+        if (wText) {
+          words.push({ time: wTime, text: wText });
+        }
+      }
+
+      previewData.push({ lineStartTime, words, lIndex });
+
+      const lineDiv = document.createElement('div');
+      lineDiv.className = 'preview-line';
+      lineDiv.id = `p-line-${lIndex}`;
+      lineDiv.onclick = () => {
+        audioPlayer.currentTime = lineStartTime;
+        audioPlayer.play();
+      };
+
+      lineDiv.innerHTML = words.map((w, wIndex) => 
+        `<span class="preview-word" id="p-word-${lIndex}-${wIndex}">${w.text}</span>`
+      ).join(' ');
+
+      listContainer.appendChild(lineDiv);
+    });
+  }
+
+  audioPlayer.addEventListener('timeupdate', () => {
+    if (document.getElementById('previewBox').style.display !== 'block') return;
+    const now = audioPlayer.currentTime;
+
+    let activeLineIdx = -1;
+    for (let i = 0; i < previewData.length; i++) {
+      if (now >= previewData[i].lineStartTime) {
+        activeLineIdx = i;
+      } else {
+        break;
+      }
+    }
+
+    document.querySelectorAll('.preview-line').forEach(el => el.classList.remove('active-line'));
+    document.querySelectorAll('.preview-word').forEach(el => el.classList.remove('sung'));
+
+    if (activeLineIdx !== -1) {
+      const currentLineObj = previewData[activeLineIdx];
+      const lineEl = document.getElementById(`p-line-${currentLineObj.lIndex}`);
+      if (lineEl) {
+        lineEl.classList.add('active-line');
+        lineEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      currentLineObj.words.forEach((w, wIndex) => {
+        if (now >= w.time) {
+          const wordEl = document.getElementById(`p-word-${currentLineObj.lIndex}-${wIndex}`);
+          if (wordEl) wordEl.classList.add('sung');
+        }
+      });
+    }
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (document.activeElement.tagName === 'TEXTAREA') return;
+    if (e.code === 'Space' && isSyncing) {
+      e.preventDefault();
+      recordWordTimestamp();
+    } else if ((e.code === 'Backspace' || (e.ctrlKey && e.key === 'z')) && document.getElementById('syncSection').style.display === 'block') {
+      e.preventDefault();
+      undoWord();
+    }
+  });
+
+  function resetSync() {
+    isSyncing = false;
+    audioPlayer.pause();
+    audioPlayer.currentTime = 0;
+    document.getElementById('inputSection').style.display = 'block';
+    document.getElementById('syncSection').style.display = 'none';
+  }
+
+  function copyLRC() {
+    const output = document.getElementById('lrcOutput');
+    output.select();
+    document.execCommand('copy');
+    alert('Enhanced LRC စာသားများကို Copy ကူးပြီးပါပြီ။');
+  }
+
+  function downloadLRC() {
+    const text = document.getElementById('lrcOutput').value;
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'enhanced-lyrics.lrc';
+    a.click();
+  }
+</script>
+</body>
+</html>
