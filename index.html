@@ -544,7 +544,7 @@ ${rawLyrics}`;
       if (!lineArr || lineArr.length === 0) return '';
       return lineArr.map((item, idx) => {
         return idx === 0
-          ? `${formatTimeTags(item.time, true)} ${item.word}`
+          ? `${formatTimeTags(item.time, true)} ${formatTimeTags(item.time, false)} ${item.word}`
           : `${formatTimeTags(item.time, false)} ${item.word}`;
       }).join(' ');
     }).filter(l => l !== '');
