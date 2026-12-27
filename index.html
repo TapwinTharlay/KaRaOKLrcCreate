@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Enhanced LRC Sync Maker</title>
+  <title>Enhanced LRC AI Sync Maker</title>
   <meta name="theme-color" content="#121212">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -45,7 +45,7 @@
       font-size: 14px;
       color: #bbbbbb;
     }
-    input[type="file"], textarea {
+    input[type="file"], input[type="password"], textarea {
       width: 100%;
       box-sizing: border-box;
       background: #2c2c2c;
@@ -56,6 +56,31 @@
       font-size: 15px;
       line-height: 1.6;
       user-select: text;
+    }
+    .api-box {
+      background: #18222f;
+      border: 1px solid #2979ff;
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+    }
+    .api-row {
+      display: flex;
+      gap: 8px;
+    }
+    .api-row input {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+    .btn-save-key {
+      background: #2979ff;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-weight: bold;
+      cursor: pointer;
     }
     audio {
       width: 100%;
@@ -79,7 +104,11 @@
       margin-top: 10px;
     }
     .btn-row .btn { margin-top: 0; }
-    .btn-start { background: #2979ff; color: white; }
+    .btn-split { background: #7c4dff; color: white; font-size: 14px; padding: 10px; flex: 2; }
+    .btn-undo-split { background: #455a64; color: white; font-size: 14px; padding: 10px; flex: 1; }
+    .btn-ai { background: linear-gradient(135deg, #00e676, #00b0ff); color: #000; font-size: 16px; }
+    .btn-ai:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-start { background: #37474f; color: white; }
     .btn-sync { background: #00e676; color: #000; font-size: 18px; padding: 22px; touch-action: manipulation; }
     .btn-sync:active { transform: scale(0.97); background: #00c853; }
     .btn-undo { background: #ffab00; color: #000; flex: 1; }
@@ -87,6 +116,18 @@
     .btn-preview { background: #00b0ff; color: #000; }
     .btn-copy { background: #ff9100; color: #000; flex: 1; }
     .btn-download { background: #651fff; color: white; flex: 1; }
+
+    .status-msg {
+      display: none;
+      text-align: center;
+      padding: 12px;
+      margin-top: 10px;
+      background: #252525;
+      border-radius: 8px;
+      color: #00e676;
+      font-size: 14px;
+      border: 1px solid #00e676;
+    }
 
     .speed-controls {
       display: flex;
@@ -114,11 +155,7 @@
       border: 1px solid #333;
       text-align: center;
     }
-    .line-indicator {
-      font-size: 13px;
-      color: #888;
-      margin-bottom: 10px;
-    }
+    .line-indicator { font-size: 13px; color: #888; margin-bottom: 10px; }
     .word-display {
       font-size: 21px;
       line-height: 1.8;
@@ -135,24 +172,10 @@
       border-radius: 5px;
       transition: 0.1s;
     }
-    .word-done {
-      color: #00e676;
-      background: rgba(0, 230, 118, 0.15);
-    }
-    .word-active {
-      color: #000000;
-      background: #00e676;
-      font-weight: bold;
-      transform: scale(1.08);
-    }
-    .word-pending {
-      color: #aaaaaa;
-    }
-    .next-line-preview {
-      font-size: 13px;
-      color: #777;
-      margin-bottom: 12px;
-    }
+    .word-done { color: #00e676; background: rgba(0, 230, 118, 0.15); }
+    .word-active { color: #000000; background: #00e676; font-weight: bold; transform: scale(1.08); }
+    .word-pending { color: #aaaaaa; }
+    .next-line-preview { font-size: 13px; color: #777; margin-bottom: 12px; }
 
     .preview-box {
       display: none;
@@ -173,20 +196,23 @@
       line-height: 1.6;
       color: #777;
     }
-    .preview-line.active-line {
-      background: #1e272c;
-      color: #ccc;
-    }
-    .preview-word.sung {
-      color: #00e676;
-      font-weight: bold;
-    }
+    .preview-line.active-line { background: #1e272c; color: #ccc; }
+    .preview-word.sung { color: #00e676; font-weight: bold; }
   </style>
 </head>
 <body>
 
 <div class="container">
-  <h2>🎤 Enhanced LRC Sync Maker</h2>
+  <h2>🎤 Enhanced LRC AI Sync Maker</h2>
+
+  <div class="api-box">
+    <label style="color: #82b1ff; margin-bottom: 5px;">🔑 Gemini API Key (AI ဖြင့် အလိုအလျောက် အချိန်မှတ်ရန်)</label>
+    <div class="api-row">
+      <input type="password" id="apiKeyInput" placeholder="AIzaSy... API Key ထည့်ပါ">
+      <button class="btn-save-key" onclick="saveApiKey()">သိမ်းမည်</button>
+    </div>
+    <div id="keyStatus" style="font-size: 12px; color: #00e676; margin-top: 4px;"></div>
+  </div>
 
   <div class="control-group">
     <label>၁။ အသံဖိုင် (MP3/M4A) ရွေးပါ</label>
@@ -200,9 +226,18 @@
   </div>
 
   <div class="control-group" id="inputSection">
-    <label>၂။ စာသားများထည့်ပါ (စာလုံးတစ်လုံးချင်း အရောင်ပြေးလိုသည့်နေရာတွင် Space ခြားပါ)</label>
-    <textarea id="rawLyrics" rows="6" placeholder="ဥပမာ-&#10;မေတ္တာ ပို့သ ပါသည်&#10;ကိုယ်စိတ် နှစ်ဖြာ ချမ်းသာ ကြပါစေ"></textarea>
-    <button class="btn btn-start" onclick="startSyncMode()">စာလုံးချင်း အချိန်စမှတ်မည်</button>
+    <label>၂။ စာသား (သို့မဟုတ်) [00:19.00] အချိန်ပါပြီးသား LRC စာသားများ ထည့်ပါ</label>
+    <textarea id="rawLyrics" rows="7" placeholder="စာသားများ ဒီနေရာမှာ Paste လုပ်ပါ..."></textarea>
+    
+    <div class="btn-row">
+      <button class="btn btn-split" onclick="autoSplitBurmeseWords()">✂️ မြန်မာစာလုံး တစ်လုံးချင်း Space ခွဲမည် (Auto Split)</button>
+      <button class="btn btn-undo-split" id="undoSplitBtn" onclick="undoSplitWords()" style="display:none;">↩️ မခွဲခင်ပြန်ထား</button>
+    </div>
+
+    <button class="btn btn-ai" id="aiSyncBtn" onclick="autoSyncWithAI()">✨ AI ဖြင့် စာလုံးချင်း အလိုအလျောက် ပြောင်းမည်</button>
+    <div class="status-msg" id="aiStatusMsg">⏳ AI မှ အသံဖိုင်ကို နားထောင်ပြီး အချိန်မှတ်နေပါသည်...</div>
+
+    <button class="btn btn-start" onclick="startSyncMode()">👆 ကိုယ်တိုင် ခလုတ်နှိပ်၍ စာလုံးချင်း မှတ်မည် (Offline)</button>
   </div>
 
   <div class="sync-box" id="syncSection">
@@ -219,8 +254,8 @@
   </div>
 
   <div class="control-group" id="resultSection" style="display:none;">
-    <label>၃။ ထွက်လာသော Enhanced LRC စာသားများ</label>
-    <textarea id="lrcOutput" rows="7" oninput="parseEnhancedLRC()"></textarea>
+    <label>၃။ ထွက်လာသော Enhanced LRC စာသားများ (ပြင်ဆင်နိုင်သည်)</label>
+    <textarea id="lrcOutput" rows="8" oninput="parseEnhancedLRC()"></textarea>
 
     <button class="btn btn-preview" onclick="togglePreview()">▶️ အရောင်ပြေး အစမ်းစစ်ဆေးမည် (Preview)</button>
 
@@ -237,7 +272,6 @@
 </div>
 
 <script>
-  // PWA Service Worker ချိတ်ဆက်ခြင်း
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW error:', err));
@@ -246,6 +280,169 @@
 
   const audioFile = document.getElementById('audioFile');
   const audioPlayer = document.getElementById('audioPlayer');
+  let selectedAudioFile = null;
+  let beforeSplitText = '';
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const savedKey = localStorage.getItem('gemini_api_key');
+    if (savedKey) {
+      document.getElementById('apiKeyInput').value = savedKey;
+      document.getElementById('keyStatus').innerText = '✅ API Key သိမ်းဆည်းထားပြီး ဖြစ်ပါသည်';
+    }
+  });
+
+  function saveApiKey() {
+    const key = document.getElementById('apiKeyInput').value.trim();
+    if (!key) return alert('API Key အရင်ထည့်ပါ။');
+    localStorage.setItem('gemini_api_key', key);
+    document.getElementById('keyStatus').innerText = '✅ API Key ကို သိမ်းဆည်းပြီးပါပြီ';
+  }
+
+  audioFile.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+      selectedAudioFile = file;
+      audioPlayer.src = URL.createObjectURL(file);
+    }
+  });
+
+  function splitMyanmarSyllables(text) {
+    const syllableRegex = /(?:[က-အ]်|[က-အ][ျ-ှ]*[ါ-ဲ]*[ု-ူ]*[့်းံ]*(?:[က-အ]်)?|[ဣ-ဪ၌-၏]|[a-zA-Z0-9']+)/g;
+    
+    return text.split('\n').map(line => {
+      if (!line.trim()) return '';
+      const timeMatch = line.match(/^(\[\d{2}:\d{2}\.\d{2,3}\])\s*(.*)$/);
+      let prefix = '';
+      let content = line;
+      
+      if (timeMatch) {
+        prefix = timeMatch[1] + ' ';
+        content = timeMatch[2];
+      }
+
+      const tokens = content.match(syllableRegex);
+      if (!tokens) return line;
+      return prefix + tokens.join(' ');
+    }).join('\n');
+  }
+
+  function autoSplitBurmeseWords() {
+    const textarea = document.getElementById('rawLyrics');
+    const currentText = textarea.value;
+    if (!currentText.trim()) return alert('Space ခွဲရန် စာသားအရင်ထည့်ပါ။');
+
+    beforeSplitText = currentText;
+    textarea.value = splitMyanmarSyllables(currentText);
+    document.getElementById('undoSplitBtn').style.display = 'block';
+  }
+
+  function undoSplitWords() {
+    if (beforeSplitText) {
+      document.getElementById('rawLyrics').value = beforeSplitText;
+      document.getElementById('undoSplitBtn').style.display = 'none';
+    }
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = error => reject(error);
+    });
+  }
+
+  async function autoSyncWithAI() {
+    const apiKey = document.getElementById('apiKeyInput').value.trim();
+    const rawLyrics = document.getElementById('rawLyrics').value.trim();
+
+    if (!apiKey) return alert('ကျေးဇူးပြု၍ Gemini API Key အရင်ထည့်ပါ။');
+    if (!selectedAudioFile) return alert('ကျေးဇူးပြု၍ အသံဖိုင် (MP3/M4A) အရင်ရွေးပါ။');
+    if (!rawLyrics) return alert('ကျေးဇူးပြု၍ စာသားများ အရင်ထည့်ပါ။');
+
+    const aiBtn = document.getElementById('aiSyncBtn');
+    const statusMsg = document.getElementById('aiStatusMsg');
+
+    aiBtn.disabled = true;
+    statusMsg.style.display = 'block';
+    statusMsg.style.color = '#00e676';
+    statusMsg.innerText = '⏳ အသံဖိုင်နှင့် စာသားကို တိုက်ဆိုင်ပြီး စာလုံးချင်း အချိန်ခွဲပေးနေပါသည်...';
+
+    try {
+      const base64Audio = await fileToBase64(selectedAudioFile);
+      const mimeType = selectedAudioFile.type || 'audio/mp3';
+
+      const promptText = `You are an expert audio-to-lyrics forced alignment engine specializing in Burmese (Myanmar) and English karaoke synchronization.
+
+Input Notice:
+The provided lyrics may ALREADY contain line-level timestamps like [00:19.00] at the beginning of each line, OR they may be plain text without timestamps. 
+- If [mm:ss.xx] line timestamps are already present, use them as exact anchor points for where each line begins, refine them slightly only if vocal onset differs, and calculate precise word/syllable-level <mm:ss.xx> timestamps for every subsequent space-separated token in that line.
+- If no timestamps are present, detect the exact vocal onset for every line and token from scratch.
+
+Strict Alignment Rules:
+1. Vocal Onset Precision: Record the exact timestamp [mm:ss.xx] or <mm:ss.xx> at the precise moment the vocal sound for that specific syllable/word begins—NOT when background music starts.
+2. Instrumental Breaks & Pauses: Respect pauses between lines and words. Do not spread timestamps evenly across silent gaps.
+3. Exact Text Preservation: Do NOT change, correct, merge, split, add, or omit any Burmese/English characters or line breaks from the provided lyrics. Keep every space-separated token intact.
+4. Format Requirement:
+   - Start each line with [mm:ss.xx] followed by a space and the first token.
+   - Precede every subsequent space-separated token in that line with <mm:ss.xx> and a space.
+   - Preserve empty blank lines between stanzas if present.
+5. Clean Output: Return ONLY the raw Enhanced LRC lines. No markdown code blocks, no explanations.
+
+Example Output:
+[00:19.00] အ <00:19.30> လာ <00:19.65> ကောင်း <00:20.10> ပေ <00:20.45> မယ့်
+
+Lyrics to synchronize:
+${rawLyrics}`;
+
+       const subDomain = "generativelanguage";
+      const mainDomain = "googleapis.com";
+      const modelName = "gemini-2.5-flash";
+      const apiUrl = `https://${subDomain}.${mainDomain}/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: promptText },
+              {
+                inlineData: {
+                  mimeType: mimeType,
+                  data: base64Audio
+                }
+              }
+            ]
+          }],
+          generationConfig: {
+            temperature: 0.1
+          }
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error?.message || 'API ချိတ်ဆက်မှု အဆင်မပြေပါ။');
+      }
+
+      let resultText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      resultText = resultText.replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').trim();
+
+      document.getElementById('lrcOutput').value = resultText;
+      document.getElementById('resultSection').style.display = 'block';
+      document.getElementById('previewBox').style.display = 'block';
+      parseEnhancedLRC();
+
+      statusMsg.innerText = '✅ စာလုံးချင်း Enhanced LRC အဖြစ် ပြောင်းလဲပြီးပါပြီ! အောက်တွင် Preview နှိပ်၍ စစ်ဆေးနိုင်ပါသည်။';
+    } catch (err) {
+      statusMsg.style.color = '#ff5252';
+      statusMsg.innerText = '❌ အမှားအယွင်း ဖြစ်ပေါ်ပါသည်: ' + err.message;
+    } finally {
+      aiBtn.disabled = false;
+    }
+  }
 
   let parsedLines = [];
   let lineIdx = 0;
@@ -253,11 +450,6 @@
   let recordedData = [];
   let isSyncing = false;
   let previewData = [];
-
-  audioFile.addEventListener('change', function(e) {
-    const file = e.target.files[0];
-    if (file) audioPlayer.src = URL.createObjectURL(file);
-  });
 
   function setSpeed(rate, btn) {
     audioPlayer.playbackRate = rate;
@@ -270,8 +462,11 @@
     if (!rawText) return alert('ကျေးဇူးပြု၍ စာသားအရင်ထည့်ပါ။');
     if (!audioPlayer.src) return alert('ကျေးဇူးပြု၍ အသံဖိုင်အရင်ရွေးပါ။');
 
-    const rawLines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-    parsedLines = rawLines.map(line => line.split(/\s+/));
+    const cleanedLines = rawText.split('\n')
+      .map(l => l.replace(/\[\d{2}:\d{2}\.\d{2,3}\]/g, '').replace(/<\d{2}:\d{2}\.\d{2,3}>/g, '').trim())
+      .filter(l => l.length > 0);
+
+    parsedLines = cleanedLines.map(line => line.split(/\s+/));
 
     lineIdx = 0;
     wordIdx = 0;
@@ -303,14 +498,8 @@
     const currentTime = audioPlayer.currentTime;
     const currentWord = parsedLines[lineIdx][wordIdx];
 
-    if (!recordedData[lineIdx]) {
-      recordedData[lineIdx] = [];
-    }
-
-    recordedData[lineIdx].push({
-      word: currentWord,
-      time: currentTime
-    });
+    if (!recordedData[lineIdx]) recordedData[lineIdx] = [];
+    recordedData[lineIdx].push({ word: currentWord, time: currentTime });
 
     wordIdx++;
     if (wordIdx >= parsedLines[lineIdx].length) {
@@ -323,9 +512,7 @@
   }
 
   function undoWord() {
-    if (lineIdx === 0 && wordIdx === 0) {
-      return alert('နောက်ဆုတ်စရာ စာလုံး မရှိသေးပါ။');
-    }
+    if (lineIdx === 0 && wordIdx === 0) return alert('နောက်ဆုတ်စရာ စာလုံး မရှိသေးပါ။');
 
     isSyncing = true;
     if (wordIdx > 0) {
@@ -335,9 +522,7 @@
       lineIdx--;
       wordIdx = parsedLines[lineIdx].length - 1;
       recordedData[lineIdx].pop();
-      if (recordedData[lineIdx].length === 0) {
-        recordedData.pop();
-      }
+      if (recordedData[lineIdx].length === 0) recordedData.pop();
     }
 
     generateEnhancedLRC();
@@ -358,18 +543,14 @@
     const outputLines = recordedData.map(lineArr => {
       if (!lineArr || lineArr.length === 0) return '';
       return lineArr.map((item, idx) => {
-        if (idx === 0) {
-          return `${formatTimeTags(item.time, true)} ${item.word}`;
-        } else {
-          return `${formatTimeTags(item.time, false)} ${item.word}`;
-        }
+        return idx === 0
+          ? `${formatTimeTags(item.time, true)} ${item.word}`
+          : `${formatTimeTags(item.time, false)} ${item.word}`;
       }).join(' ');
     }).filter(l => l !== '');
 
     document.getElementById('lrcOutput').value = outputLines.join('\n');
-    if (document.getElementById('previewBox').style.display === 'block') {
-      parseEnhancedLRC();
-    }
+    if (document.getElementById('previewBox').style.display === 'block') parseEnhancedLRC();
   }
 
   function renderSyncDisplay() {
@@ -395,11 +576,9 @@
       return `<span class="word-token ${cls}">${w}</span>`;
     }).join('');
 
-    if (lineIdx + 1 < parsedLines.length) {
-      nextLinePreview.innerText = `နောက်စာကြောင်း: ${parsedLines[lineIdx + 1].join(' ')}`;
-    } else {
-      nextLinePreview.innerText = 'နောက်စာကြောင်း: (နောက်ဆုံးစာကြောင်း ဖြစ်ပါသည်)';
-    }
+    nextLinePreview.innerText = lineIdx + 1 < parsedLines.length
+      ? `နောက်စာကြောင်း: ${parsedLines[lineIdx + 1].join(' ')}`
+      : 'နောက်စာကြောင်း: (နောက်ဆုံးစာကြောင်း ဖြစ်ပါသည်)';
   }
 
   function togglePreview() {
@@ -434,20 +613,15 @@
 
       const lineStartTime = parseTimeStr(match[1], match[2], match[3]);
       const restText = match[4];
-
       const parts = restText.split(wordTagRegex);
       const words = [];
 
-      if (parts[0].trim()) {
-        words.push({ time: lineStartTime, text: parts[0].trim() });
-      }
+      if (parts[0].trim()) words.push({ time: lineStartTime, text: parts[0].trim() });
 
       for (let i = 1; i < parts.length; i += 4) {
         const wTime = parseTimeStr(parts[i], parts[i + 1], parts[i + 2]);
         const wText = parts[i + 3] ? parts[i + 3].trim() : '';
-        if (wText) {
-          words.push({ time: wTime, text: wText });
-        }
+        if (wText) words.push({ time: wTime, text: wText });
       }
 
       previewData.push({ lineStartTime, words, lIndex });
@@ -460,7 +634,7 @@
         audioPlayer.play();
       };
 
-      lineDiv.innerHTML = words.map((w, wIndex) => 
+      lineDiv.innerHTML = words.map((w, wIndex) =>
         `<span class="preview-word" id="p-word-${lIndex}-${wIndex}">${w.text}</span>`
       ).join(' ');
 
@@ -474,11 +648,8 @@
 
     let activeLineIdx = -1;
     for (let i = 0; i < previewData.length; i++) {
-      if (now >= previewData[i].lineStartTime) {
-        activeLineIdx = i;
-      } else {
-        break;
-      }
+      if (now >= previewData[i].lineStartTime) activeLineIdx = i;
+      else break;
     }
 
     document.querySelectorAll('.preview-line').forEach(el => el.classList.remove('active-line'));
@@ -502,7 +673,7 @@
   });
 
   document.addEventListener('keydown', function(e) {
-    if (document.activeElement.tagName === 'TEXTAREA') return;
+    if (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT') return;
     if (e.code === 'Space' && isSyncing) {
       e.preventDefault();
       recordWordTimestamp();
